@@ -90,6 +90,28 @@ describe('decideBehavior', () => {
     expect(decision).toBe('Eat')
   })
 
+  it('compares products and keeps the first behavior on a tie', () => {
+    expect(decideBehavior({}, [
+      { name: 'Eat', considerations: [() => 0.9, () => 0.5] },
+      { name: 'Sleep', considerations: [() => 0.5] },
+      { name: 'Hide', considerations: [() => 1, () => 0.5] },
+    ])).toBe('Sleep')
+  })
+
+  it('stops evaluating a behavior after zero', () => {
+    const unreachable = () => { throw new Error('Should not run') }
+    expect(decideBehavior({}, [
+      { name: 'Eat', considerations: [() => 0, unreachable] },
+      { name: 'Sleep', considerations: [() => 0.1] },
+    ])).toBe('Sleep')
+  })
+
+  it.each([NaN, Infinity, -Infinity, -1, 1.1])('skips invalid scores (%s) rather than treating them as zero', (score) => {
+    const invalid = { name: 'Invalid', considerations: [() => score] }
+    expect(decideBehavior({}, [invalid])).toBeUndefined()
+    expect(decideBehavior({}, [invalid, { name: 'Valid', considerations: [() => 0] }])).toBe('Valid')
+  })
+
   it('should return undefined if behaviors list is empty', () => {
     const decision = decideBehavior({}, [])
     expect(decision).toBeUndefined()

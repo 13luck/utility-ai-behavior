@@ -8,3 +8,15 @@ test('normalize', () => {
   expect(normalize(5, 5, 5)).toBe(0)
   expect(normalize(7, 5, 5)).toBe(0)
 })
+
+test('clamps both ends of a range with a nonzero offset', () => {
+  expect(normalize(-20, -10, 10)).toBe(0)
+  expect(normalize(0, -10, 10)).toBe(0.5)
+  expect(normalize(20, -10, 10)).toBe(1)
+})
+
+test('reversed bounds invert the score', () => {
+  expect(normalize(110, 100, 0)).toBe(0)
+  expect(normalize(25, 100, 0)).toBe(0.75)
+  expect(normalize(-10, 100, 0)).toBe(1)
+})

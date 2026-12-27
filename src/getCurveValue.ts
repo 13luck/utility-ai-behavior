@@ -1,64 +1,50 @@
 import { lerp } from './lerp.js'
 
-
 type CurveKeyframe = {
-  x: number // input parameter 0..1
-  y: number // output value 0..1
+  x: number
+  y: number
 }
 
 /**
- * Calculates the value on a curve for a given input parameter x.
- *
- * @param keyframes Array of {x, y} points, sorted by x.
- * @param x Input value (e.g., hunger level 0.0 - 1.0).
- * @returns Output value (weight).
+ * Creates a piecewise linear curve from a snapshot of the supplied points.
+ * Coordinates must be in [0, 1]. Inputs beyond the endpoints use the nearest y.
  */
 export const getCurveValue = (keyframes: CurveKeyframe[]) => {
   if (keyframes.length < 2) {
     throw new Error('At least 2 keyframes are required to define a curve')
   }
 
-  const sorted = [...keyframes].sort((a, b) => a.x - b.x)
-
-  for (let i = 0; i < sorted.length; i++) {
-    const { x, y } = sorted[i]
-
-    if (x < 0 || x > 1 || y < 0 || y > 1) {
+  const sorted = keyframes.map(({ x, y }) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) {
       throw new Error(`Invalid keyframe value: x=${x}, y=${y}. Both must be between 0 and 1`)
     }
+    return { x, y }
+  }).sort((a, b) => a.x - b.x)
 
-    if (
-      i > 0 &&
-      x === sorted[i - 1].x &&
-      y !== sorted[i - 1].y
-    ) {
+  const last = sorted.length - 1
+  for (let i = 1; i <= last; i++) {
+    const { x, y } = sorted[i]
+    if (x === sorted[i - 1].x && y !== sorted[i - 1].y) {
       throw new Error(`Ambiguous keyframe: multiple y values for x=${x}`)
     }
   }
 
-  return function(x: number): number {
-    // If x is less than the first point, return the first y
+  return (x: number): number => {
+    if (Number.isNaN(x)) return NaN
     if (x <= sorted[0].x) return sorted[0].y
+    if (x >= sorted[last].x) return sorted[last].y
 
-    // If x is greater than the last point, return the last y
-    const lastIndex = sorted.length - 1
-    if (x >= sorted[lastIndex].x) return sorted[lastIndex].y
-
-    // Find two adjacent keyframes
-    for (let i = 0; i < lastIndex; i++) {
-      const current = sorted[i]
-      const next = sorted[i + 1]
-
-      if (x >= current.x && x <= next.x) {
-        // Calc progress between current and next point
-        const dx = next.x - current.x
-        if (dx === 0) return current.y
-
-        const t = (x - current.x) / dx
-        return lerp(current.y, next.y, t)
-      }
+    // Keep sorted[left].x <= x < sorted[right].x, even with repeated points.
+    let left = 0
+    let right = last
+    while (right - left > 1) {
+      const mid = Math.floor((left + right) / 2)
+      if (sorted[mid].x <= x) left = mid
+      else right = mid
     }
 
-    return 0
+    const a = sorted[left]
+    const b = sorted[right]
+    return lerp(a.y, b.y, (x - a.x) / (b.x - a.x))
   }
 }

@@ -1,7 +1,7 @@
 # 🧠 Utility AI
 
 Let your game characters make smart decisions based on their needs and environment. 
-The system evaluates multiple **Behaviors** simultaneously, scoring them based on a set of **Considerations**.
+The system scores each **Behavior** by multiplying the results of its **Considerations**.
 
 
 ## Why Utility AI?
@@ -63,7 +63,11 @@ console.log(`Tired: NPC chooses to: ${decision2}`) // Sleep
 
 ### `decideBehavior(context, behaviors)`
 
-Evaluates a list of behaviors against a given context and returns the name of the highest-scoring behavior. Scores are calculated **multiplicatively**: if any consideration returns `0`, the behavior's total score becomes `0`.
+Returns the name of the highest-scoring behavior. Ties go to the first behavior, even when all scores are zero. An empty list returns `undefined`.
+
+- Scores are multiplied. For example, `0.8 × 0.5 = 0.4`. An empty list of considerations scores `1`.
+- A `0` stops evaluation of that behavior. Put cheap checks first, and keep considerations free of side effects.
+- If a consideration returns `NaN` or a value outside `[0, 1]`, the behavior is skipped. If none qualify, the result is `undefined`.
 
 
 ### `Behavior<Context>`
@@ -71,13 +75,16 @@ Evaluates a list of behaviors against a given context and returns the name of th
 A type definition for a behavior. Each behavior consists of a unique `name` and a list of `considerations` functions that take the context and return a numerical score (between `0.0` and `1.0`).
 
 ```ts
-const eat: Behavior<GameContext> = {
+import { type Behavior, normalize } from 'utility-ai-behavior'
+
+type FoodContext = { hunger: number; foodDistance: number; isSafe: boolean }
+
+const eat: Behavior<FoodContext> = {
   name: 'Eat',
   considerations: [
-    (ctx) => hungerCurve(ctx.hunger),
-    (ctx) => distanceScore(ctx.foodDistance)
     (ctx) => ctx.isSafe ? 1 : 0,
-    // other scores...
+    (ctx) => ctx.hunger,
+    (ctx) => normalize(ctx.foodDistance, 100, 0), // closer is better
   ]
 }
 ```
@@ -85,11 +92,13 @@ const eat: Behavior<GameContext> = {
 
 ### `getCurveValue(keyframes)`
 
-Generates a scoring function that maps an input value to a weight using linear interpolation between keyframes.
+Creates a reusable scoring function. Supply at least two points with finite coordinates in `[0, 1]`. Points are copied and sorted once. Repeated `x` values must have the same `y`. Inputs between points are linearly interpolated; inputs outside the curve use the nearest endpoint. `NaN` propagates.
 
 The primary requirement of a consideration function is that it returns a value between 0 and 1. While you can implement this in various ways, using a simple value mapping is much more convenient as it is also easier to visualize. This provides a straightforward way to design and tune behavior curves, allowing for non-linear responses to environmental variables.
 
 ```ts
+import { getCurveValue } from 'utility-ai-behavior'
+
 const hungerCurve = getCurveValue([
   { x: 0.0, y: 0.0 },
   { x: 0.2, y: 0.1 },
@@ -127,7 +136,7 @@ xychart-beta
 
 ### `normalize(value, min, max)`
 
-A helper utility to map a raw input value into a 0..1 range based on provided minimum and maximum bounds. It automatically clamps the value to the boundaries, making it perfect for preparing raw game data (like distance, health, or quantity) for use with `getCurveValue`.
+Maps the first bound to `0` and the second to `1`, clamping the result to `[0, 1]`. Equal bounds return `0`. Reverse the bounds when smaller values should score higher: `normalize(25, 100, 0)` returns `0.75`.
 
 
 ## License

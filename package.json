@@ -1,7 +1,7 @@
 {
   "name": "utility-ai-behavior",
-  "version": "0.4.2",
-  "description": "",
+  "version": "0.5.0",
+  "description": "Utility AI for scoring and selecting behaviors based on context.",
   "homepage": "https://github.com/13luck/utility-ai-behavior#readme",
   "keywords": ["utility-ai", "ai", "simulation", "decision", "behavior"],
   "author": "Alexey Ozerov",
@@ -9,40 +9,22 @@
   "type": "module",
   "types": "./lib/index.d.ts",
   "main": "./lib/index.js",
-  "files": ["lib/**/*"],
+  "files": ["lib"],
   "scripts": {
-    "clean": "del-cli ./lib",
-    "build": "npm run clean && tsc -p ./tsconfig.json",
-    "test": "vitest",
-    "semantic-release": "semantic-release",
-    "publish": "npm publish --access=public",
+    "build": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\" && tsc",
+    "test": "vitest run",
     "prepack": "npm run build"
   },
   "devDependencies": {
-    "@types/node": "^22.12.0",
-    "del-cli": "^6.0.0",
-    "semantic-release": "^24.2.1",
-    "typescript": "^5.7.3",
-    "vitest": "^4.0.8"
-  },
-  "release": {
-    "branches": ["main"],
-    "dryRun": true,
-    "plugins": [
-      [
-        "@semantic-release/npm",
-        {
-          "npmPublish": false
-        }
-      ]
-    ]
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/13luck/utility-ai-behavior.git"
+    "url": "git+https://github.com/13luck/utility-ai-behavior.git"
   },
   "bugs": {
     "url": "https://github.com/13luck/utility-ai-behavior/issues"
